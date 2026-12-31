@@ -1,0 +1,30 @@
+# Levanta la base de datos y el programa: docker compose up --build
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: inventario
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - datos:/var/lib/postgresql/data # Los datos no se pierden al apagar
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres", "-d", "inventario"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/inventario
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      JWT_SECRET: ${JWT_SECRET:-}
+    depends_on:
+      db:
+        condition: service_healthy # Espera a que PostgreSQL esté listo
+
+volumes:
+  datos:
